@@ -159,6 +159,9 @@ class MediaZoomingScrollView: UIScrollView, UIScrollViewDelegate, TapDetectingIm
                 photoImageView.alpha = 1.0
                 photoImageView.image = img
                 photoImageView.isHidden = false
+                photoImageView.isAccessibilityElement = true
+                photoImageView.accessibilityTraits = .image
+                photoImageView.accessibilityLabel = photo?.accessibilityName(at: index)
                 
                 // Setup photo frame
                 let photoImageViewFrame = CGRect(origin: CGPoint.zero, size: img.size)

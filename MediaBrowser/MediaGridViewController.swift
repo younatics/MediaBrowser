@@ -120,6 +120,9 @@ class MediaGridViewController: UICollectionViewController, UICollectionViewDeleg
             cell.gridController = self
             cell.selectionMode = selectionMode
             cell.index = indexPath.row
+            cell.isAccessibilityElement = true
+            cell.accessibilityTraits = photo.isVideo ? [.button, .startsMediaSession] : [.button, .image]
+            cell.accessibilityLabel = photo.accessibilityName(at: indexPath.row)
             cell.isSelected = b.photoIsSelectedAtIndex(index: indexPath.row)
             if let placeholder = self.browser?.placeholderImage {
                 cell.placeholderImage = placeholder.image
@@ -146,6 +149,7 @@ class MediaGridViewController: UICollectionViewController, UICollectionViewDeleg
     override func collectionView(_ collectionView: UICollectionView, didEndDisplaying cell: UICollectionViewCell, forItemAt indexPath: IndexPath) {
         if let gridCell = cell as? MediaGridCell, let gcp = gridCell.photo {
             gcp.cancelAnyLoading()
+            browser?.releaseThumbnail(gcp)
         }
     }
     

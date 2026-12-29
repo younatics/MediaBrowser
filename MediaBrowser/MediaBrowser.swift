@@ -35,6 +35,7 @@ func floorcgf(x: CGFloat) -> CGFloat {
 	internal var currentPageIndex = 0
     internal var previousPageIndex = Int.max
     internal var previousLayoutBounds = CGRect.zero
+    private var pageWidthAtLastLayout = CGFloat.zero
 	internal var pageIndexBeforeRotation = 0
 	
 	// Navigation & controls
@@ -400,12 +401,14 @@ func floorcgf(x: CGFloat) -> CGFloat {
                 style: UIBarButtonItem.Style.plain,
                 target: self,
                 action: #selector(MediaBrowser.gotoPreviousPage))
+            previousButton?.accessibilityLabel = "Previous"
             
             nextButton = UIBarButtonItem(
                 image: nextButtonImage,
                 style: UIBarButtonItem.Style.plain,
                 target: self,
                 action: #selector(MediaBrowser.gotoNextPage))
+            nextButton?.accessibilityLabel = "Next"
         }
         
         if displayActionButton {
@@ -532,11 +535,13 @@ func floorcgf(x: CGFloat) -> CGFloat {
         if enableGrid {
             hasItems = true
             
-            items.append(UIBarButtonItem(
+            let gridButton = UIBarButtonItem(
                 image: UIImage.imageForResourcePath(name: "UIBarButtonItemGrid", inBundle: Bundle(for: MediaBrowser.self)),
                 style: .plain,
                 target: self,
-                action: #selector(MediaBrowser.showGridAnimated)))
+                action: #selector(MediaBrowser.showGridAnimated))
+            gridButton.accessibilityLabel = "Show all"
+            items.append(gridButton)
         } else {
             items.append(fixedSpace)
         }
@@ -872,8 +877,12 @@ func floorcgf(x: CGFloat) -> CGFloat {
         // Adjust video loading indicator if it's visible
         positionVideoLoadingIndicator()
         
-        // Adjust contentOffset to preserve page location based on values collected prior to location
-        pagingScrollView.contentOffset = contentOffsetForPageAtIndex(index: indexPriorToLayout)
+        // Keep the same page in view when the page width changed. A layout pass that leaves the
+        // width alone can arrive in the middle of a swipe, where moving the offset stops the swipe.
+        if pagingScrollView.bounds.width != pageWidthAtLastLayout {
+            pageWidthAtLastLayout = pagingScrollView.bounds.width
+            pagingScrollView.contentOffset = contentOffsetForPageAtIndex(index: indexPriorToLayout)
+        }
         didStartViewingPageAtIndex(index: currentPageIndex) // initial
         
         // Reset
@@ -992,6 +1001,14 @@ func floorcgf(x: CGFloat) -> CGFloat {
         }
         
         return media
+    }
+
+    /// Drops a thumbnail's decoded image once its grid cell has scrolled away. A thumbnail that is
+    /// also the full-size media of a loaded page keeps its image, because that page is showing it.
+    func releaseThumbnail(_ thumbnail: Media) {
+        if !mediaArray.contains(where: { $0 === thumbnail }) {
+            thumbnail.unloadUnderlyingImage()
+        }
     }
 
     func captionViewForPhotoAtIndex(index: Int) -> MediaCaptionView? {
@@ -1252,11 +1269,11 @@ func floorcgf(x: CGFloat) -> CGFloat {
             next.isEnabled = (currentPageIndex < medias - 1)
         }
         
-        // Disable action button if there is false image or it's a video
+        // Disable action button while there is nothing to share
         if let ab = actionButton {
             let photo = mediaAtIndex(index: currentPageIndex)
             
-            if photo != nil && (photo!.underlyingImage == nil || photo!.isVideo) {
+            if let photo, !photo.canBeShared {
                 ab.isEnabled = false
                 ab.tintColor = UIColor.clear // Tint to hide button
             } else {
@@ -1826,36 +1843,29 @@ func floorcgf(x: CGFloat) -> CGFloat {
     }
     
     internal func defaultActionForMedia(atIndex index: Int) {
-        // Only react when image has loaded
-        if let photo = mediaAtIndex(index: index) {
-            if numberOfMedias > 0 && photo.underlyingImage != nil {
-                // Show activity view controller
-                var items: [Any] = [Any]()
-                if let image = photo.underlyingImage {
-                    items.append(image)
-                }
-                if photo.caption != "" {
-                    items.append(photo.caption)
-                }
-                activityViewController = UIActivityViewController(activityItems: items, applicationActivities: nil)
-                
-                // Show
-                if let vc = self.activityViewController {
-                    vc.completionWithItemsHandler = { [weak self] (activityType, completed, returnedItems, activityError) in
-                        guard let wself = self else { return }
-                        
-                        wself.activityViewController = nil
-                        wself.hideControlsAfterDelay()
-                    }
-                    vc.popoverPresentationController?.barButtonItem = actionButton
-                    
-                    self.present(vc, animated: true, completion: nil)
-                }
-                
-                // Keep controls hidden
-                setControlsHidden(hidden: false, animated: true, permanent: true)
-            }
+        guard numberOfMedias > 0, let photo = mediaAtIndex(index: index) else { return }
+
+        photo.shareItems { [weak self] items in
+            Task { @MainActor in self?.presentActivity(items: items) }
         }
+    }
+
+    private func presentActivity(items: [any Sendable]) {
+        guard !items.isEmpty else { return }
+
+        let vc = UIActivityViewController(activityItems: items, applicationActivities: nil)
+        activityViewController = vc
+        vc.completionWithItemsHandler = { [weak self] (activityType, completed, returnedItems, activityError) in
+            guard let wself = self else { return }
+
+            wself.activityViewController = nil
+            wself.hideControlsAfterDelay()
+        }
+        vc.popoverPresentationController?.barButtonItem = actionButton
+        present(vc, animated: true, completion: nil)
+
+        // Keep controls hidden
+        setControlsHidden(hidden: false, animated: true, permanent: true)
     }
 }
 

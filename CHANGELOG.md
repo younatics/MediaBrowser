@@ -1,4 +1,11 @@
 # Updates
+## [v3.2.0](https://github.com/younatics/MediaBrowser/releases/tag/3.2.0)
+* Swiping no longer stutters: a layout pass in the middle of a swipe leaves the scroll position alone (#19)
+* The grid drops a thumbnail's decoded image once its cell scrolls away (#20)
+* VoiceOver reads the photo, the grid cells and the previous, next, grid and play buttons (#33)
+* The action button shares a video as its file (#36)
+* `getVideoURL` calls its completion once
+
 ## [v3.1.1](https://github.com/younatics/MediaBrowser/releases/tag/3.1.1)
 * Fix a crash when a browser that never showed a video is deallocated (#63)
 * `MediaBrowser(media:)` now shows its media, thumbnails and captions without a delegate (#59)

@@ -135,10 +135,38 @@ open class Media: NSObject, @unchecked Sendable {
                             completion(nil)
                         }
                 })
+            } else {
+                completion(nil)
             }
+        } else {
+            completion(nil)
         }
-        
-        return completion(nil)
+    }
+
+    /// The caption, or the position when there is no caption.
+    func accessibilityName(at index: Int) -> String {
+        caption.isEmpty ? "\(isVideo ? "Video" : "Photo") \(index + 1)" : caption
+    }
+
+    /// A photo can be shared once its image has loaded, a video once it has a file to hand over.
+    var canBeShared: Bool {
+        isVideo ? (videoURL != nil || asset?.mediaType == .video) : underlyingImage != nil
+    }
+
+    /// What the share sheet receives: the video file or the loaded image, then the caption.
+    /// Empty when there is nothing to share.
+    func shareItems(completion: @escaping @Sendable ([any Sendable]) -> ()) {
+        let caption: [any Sendable] = caption.isEmpty ? [] : [caption]
+
+        if isVideo {
+            getVideoURL { url in
+                completion(url.map { [$0] + caption } ?? [])
+            }
+        } else if let image = underlyingImage {
+            completion([image] + caption)
+        } else {
+            completion([])
+        }
     }
 
     //MARK: - Photo Protocol Methods
