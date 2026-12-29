@@ -13,7 +13,7 @@ let package = Package(
         .package(url: "https://github.com/SDWebImage/SDWebImage.git", from: "5.0.0"),
         // Pin to the last UIKit release: 7.0.0+ is a SwiftUI rewrite whose SPM
         // target no longer ships the UIKit `UICircularProgressRing` view this
-        // library uses. (CocoaPods keeps the UIKit class in a Legacy folder.)
+        // library uses.
         .package(url: "https://github.com/luispadron/UICircularProgressRing.git", .upToNextMinor(from: "6.5.0"))
     ],
     targets: [

@@ -1,4 +1,11 @@
 # Updates
+## [v3.1.1](https://github.com/younatics/MediaBrowser/releases/tag/3.1.1)
+* Fix a crash when a browser that never showed a video is deallocated (#63)
+* `MediaBrowser(media:)` now shows its media, thumbnails and captions without a delegate (#59)
+* Leaving the browser restores the navigation bar's own title attributes instead of tinting the title (#70)
+* `reloadData()` also refreshes a grid that is on screen (#46)
+* CocoaPods packaging is removed and the demo project takes its dependencies from Swift Package Manager (3.1.0 is the last version on CocoaPods trunk)
+
 ## [v3.1.0](https://github.com/younatics/MediaBrowser/releases/tag/3.1.0)
 * Raise the minimum deployment target to iOS 15.0 (Xcode 26/27 no longer build for iOS 13/14)
 

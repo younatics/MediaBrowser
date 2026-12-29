@@ -3,8 +3,7 @@
 
 <p align="center">
   <a href="https://github.com/younatics/MediaBrowser" target="_blank"><img alt="Swift Package Manager" src="https://img.shields.io/badge/Swift_Package_Manager-compatible-brightgreen.svg"></a>
-  <a href="https://cocoapods.org/pods/MediaBrowser" target="_blank"><img alt="CocoaPods" src="https://img.shields.io/cocoapods/v/MediaBrowser.svg"></a>
-  <img alt="iOS 13.0+" src="https://img.shields.io/badge/iOS-13.0%2B-blue.svg">
+  <img alt="iOS 15.0+" src="https://img.shields.io/badge/iOS-15.0%2B-blue.svg">
   <img alt="Swift 6.0" src="https://img.shields.io/badge/Swift-6.0-orange.svg">
   <a href="https://github.com/younatics/MediaBrowser/blob/master/LICENSE" target="_blank"><img alt="License: MIT" src="https://img.shields.io/badge/License-MIT-blue.svg?style=flat"></a>
   <a href="https://younatics.github.io/MediaBrowser" target="_blank"><img alt="CocoaDocs" src="https://github.com/younatics/MediaBrowser/blob/master/docs/badge.svg"></a>
@@ -28,7 +27,7 @@ Also, MediaBrowser 캐싱에 대해서 [SDWebImage](https://github.com/rs/SDWebI
 | ![WebPhotos](https://github.com/younatics/MediaBrowser/blob/master/Images/WebPhotos.gif?raw=true)  | ![WebPhotoGrid](https://github.com/younatics/MediaBrowser/blob/master/Images/WebPhotoGrid.gif?raw=true)  |
 
 ## Requirements
-`MediaBrowser`는 Swift 6으로 작성되었으며 iOS 13.0 이상이 필요합니다. Swift Package Manager와 CocoaPods를 지원합니다.
+`MediaBrowser`는 Swift 6으로 작성되었으며 iOS 15.0 이상이 필요합니다. Swift Package Manager로 설치합니다.
 
 ## 사용법
 ### 기본
@@ -61,11 +60,6 @@ dependencies: [
     .package(url: "https://github.com/younatics/MediaBrowser.git", from: "3.0.0")
 ]
 ```
-### CocoaPods
-```ruby
-pod 'MediaBrowser', '~> 3.0.0'
-```
-
 ## References
 #### 애플리케이션에서 사용하신다면 PR해주시거나 알려주세요
 

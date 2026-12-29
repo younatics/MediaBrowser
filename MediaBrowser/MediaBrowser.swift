@@ -55,18 +55,14 @@ func floorcgf(x: CGFloat) -> CGFloat {
     internal var previousNavigationBarTranslucent = false
     internal var previousNavigationBarStyle = UIBarStyle.default
     internal var previousNavigationBarTextColor: UIColor?
+    internal var previousNavigationBarTitleTextAttributes: [NSAttributedString.Key: Any]?
     internal var previousNavigationBarBackgroundColor: UIColor?
     internal var previousNavigationBarTintColor: UIColor?
     internal var previousViewControllerBackButton: UIBarButtonItem?
     internal var previousStatusBarStyle: UIStatusBarStyle = .lightContent
 
     // Video
-    lazy internal var currentVideoPlayerViewController: AVPlayerViewController = {
-        if #available(iOS 9.0, *) {
-            $0.delegate = self
-        }
-        return $0
-    }(AVPlayerViewController())
+    lazy internal var currentVideoPlayerViewController = AVPlayerViewController()
     internal var currentVideoIndex = 0
     internal var currentVideoLoadingIndicator: UIActivityIndicatorView?
 
@@ -746,7 +742,7 @@ func floorcgf(x: CGFloat) -> CGFloat {
         }
 
         if let navBar = navigationController?.navigationBar, didSavePreviousStateOfNavBar, parent == nil {
-            navBar.titleTextAttributes = [NSAttributedString.Key.foregroundColor:previousNavigationBarTextColor ?? UIColor.black]
+            navBar.titleTextAttributes = previousNavigationBarTitleTextAttributes
             navBar.backgroundColor = previousNavigationBarBackgroundColor
             if previousNavigationBarTintColor != nil {
                 navBar.barTintColor = previousNavigationBarTintColor
@@ -790,6 +786,7 @@ func floorcgf(x: CGFloat) -> CGFloat {
             previousNavigationBarBackgroundColor = navi.navigationBar.backgroundColor
             previousNavigationBarTranslucent = navi.navigationBar.isTranslucent
             previousNavigationBarTextColor = navi.navigationBar.tintColor
+            previousNavigationBarTitleTextAttributes = navi.navigationBar.titleTextAttributes
             previousNavigationBarHidden = navi.isNavigationBarHidden
             previousNavigationBarStyle = navi.navigationBar.barStyle
         }
@@ -800,7 +797,7 @@ func floorcgf(x: CGFloat) -> CGFloat {
             navi.setNavigationBarHidden(previousNavigationBarHidden, animated: animated)
             
             let navBar = navi.navigationBar
-            navBar.titleTextAttributes = [NSAttributedString.Key.foregroundColor:previousNavigationBarTextColor ?? UIColor.black]
+            navBar.titleTextAttributes = previousNavigationBarTitleTextAttributes
             navBar.backgroundColor = previousNavigationBarBackgroundColor
             navBar.tintColor = previousNavigationBarTextColor
             navBar.isTranslucent = previousNavigationBarTranslucent
@@ -928,6 +925,7 @@ func floorcgf(x: CGFloat) -> CGFloat {
             
             performLayout()
             view.setNeedsLayout()
+            gridController?.collectionView.reloadData()
         }
     }
 
@@ -954,17 +952,16 @@ func floorcgf(x: CGFloat) -> CGFloat {
         
         if index < mediaArray.count && index >= 0 {
             if mediaArray[index] == nil {
-                if let d = delegate {
-                    media = d.media(for: self, at: index)
-                    
-                    if nil == media && fixedMediasArray != nil && index < fixedMediasArray!.count {
-                        media = fixedMediasArray![index]
-                    }
-                    media?.placeholderImage = self.placeholderImage?.image
-                    
-                    if media != nil {
-                        mediaArray[index] = media
-                    }
+                // Media handed to `init(media:)` wins; the delegate supplies it otherwise.
+                if let fixed = fixedMediasArray {
+                    media = index < fixed.count ? fixed[index] : nil
+                } else {
+                    media = delegate?.media(for: self, at: index)
+                }
+                media?.placeholderImage = self.placeholderImage?.image
+
+                if media != nil {
+                    mediaArray[index] = media
                 }
             } else {
                 media = mediaArray[index]
@@ -982,10 +979,12 @@ func floorcgf(x: CGFloat) -> CGFloat {
             if nil == thumbMedias[index] {
                 if let d = delegate {
                     media = d.thumbnail(for: self, at: index)
-                
-                    if let p = media {
-                        thumbMedias[index] = p
-                    }
+                } else if let fixed = fixedMediasArray, index < fixed.count {
+                    media = fixed[index]
+                }
+
+                if let p = media {
+                    thumbMedias[index] = p
                 }
             } else {
                 media = thumbMedias[index]
@@ -996,15 +995,11 @@ func floorcgf(x: CGFloat) -> CGFloat {
     }
 
     func captionViewForPhotoAtIndex(index: Int) -> MediaCaptionView? {
-        var captionView: MediaCaptionView?
-        
-        if let d = delegate {
-            captionView = d.captionView(for: self, at: index)
-            
-            if let p = mediaAtIndex(index: index), nil == captionView {
-                if p.caption.count > 0 {
-                    captionView = MediaCaptionView(media: p)
-                }
+        var captionView = delegate?.captionView(for: self, at: index)
+
+        if let p = mediaAtIndex(index: index), nil == captionView {
+            if p.caption.count > 0 {
+                captionView = MediaCaptionView(media: p)
             }
         }
         
